@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Advanced Note Editor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Poppins", sans-serif;
+      }
+
+      body {
+        background-color: #f5f5f5;
+        color: #333;
+        line-height: 1.6;
+      }
+
+      .container {
+        max-width: 900px;
+        margin: 30px auto;
+        background-color: #fff;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+      }
+
+      header {
+        background-color: #539984;
+        color: white;
+        padding: 20px;
+        text-align: center;
+      }
+
+      h1 {
+        font-size: 24px;
+        font-weight: 500;
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        background-color: #f8f8f8;
+        border-bottom: 1px solid #e0e0e0;
+        padding: 10px;
+        gap: 5px;
+        align-items: center;
+      }
+
+      .toolbar button,
+      .toolbar select,
+      .toolbar .color-picker-container {
+        background-color: #fff;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 8px 12px;
+        cursor: pointer;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+      }
+
+      .toolbar button:hover,
+      .toolbar select:hover {
+        background-color: #f0f0f0;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+
+      .toolbar button.active {
+        background-color: #e0e0e0;
+        border-color: #4a6fa5;
+        color: #4a6fa5;
+      }
+
+      .toolbar button.danger {
+        color: #e74c3c;
+      }
+
+      .toolbar button.success {
+        color: #2ecc71;
+      }
+
+      .toolbar button i {
+        margin-right: 5px;
+      }
+
+      .toolbar select {
+        padding: 8px 8px;
+        min-width: 100px;
+      }
+
+      .color-picker-container {
+        display: flex;
+        align-items: center;
+        padding: 0;
+        overflow: hidden;
+      }
+
+      .color-picker {
+        width: 40px;
+        height: 36px;
+        border: none;
+        cursor: pointer;
+      }
+
+      .color-apply-btn {
+        border-left: 1px solid #ddd;
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+        padding: 8px 10px;
+      }
+
+      .note-editor {
+        min-height: 400px;
+        padding: 20px;
+        outline: none;
+        font-size: 16px;
+      }
+
+      .note-editor:focus {
+        background-color: #fafafa;
+      }
+
+      .note-editor ul {
+        padding-left: 20px;
+        list-style-type: disc;
+      }
+
+      .note-editor ol {
+        padding-left: 20px;
+        list-style-type: decimal;
+      }
+
+      .note-editor img {
+        max-width: 100%;
+        height: auto;
+        margin: 10px 0;
+        border-radius: 4px;
+      }
+
+      .hidden-input {
+        display: none;
+      }
+
+      .notification {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background-color: #4a6fa5;
+        color: white;
+        padding: 12px 20px;
+        border-radius: 4px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        opacity: 0;
+        transform: translateY(20px);
+        transition: all 0.3s ease;
+        z-index: 1000;
+      }
+
+      .notification.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .notification.success {
+        background-color: #2ecc71;
+      }
+
+      .notification.error {
+        background-color: #e74c3c;
+      }
+
+      .loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 2000;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s ease;
+      }
+
+      .loading-overlay.show {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      .loading-spinner {
+        width: 50px;
+        height: 50px;
+        border: 5px solid #f3f3f3;
+        border-top: 5px solid #4a6fa5;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .loading-text {
+        color: white;
+        margin-top: 15px;
+        font-size: 16px;
+      }
+    </style>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>Advanced Note Editor</h1>
+        <p style="font-size: 12px">created by Shefayet Nayon<span style="font-size: 10px; font-weight: 900;"> (Web Developer) </span></p>
+        
+      </header>
+
+      <div class="toolbar">
+        <button id="bold-btn" title="Bold">
+          <i class="fas fa-bold"></i> Bold
+        </button>
+        <button id="italic-btn" title="Italic">
+          <i class="fas fa-italic"></i> Italic
+        </button>
+        <button id="underline-btn" title="Underline">
+          <i class="fas fa-underline"></i> Underline
+        </button>
+
+        <select id="heading-select" title="Heading">
+          <option value="">Normal</option>
+          <option value="h1">Heading 1</option>
+          <option value="h2">Heading 2</option>
+          <option value="h3">Heading 3</option>
+          <option value="h4">Heading 4</option>
+          <option value="h5">Heading 5</option>
+          <option value="h6">Heading 6</option>
+        </select>
+
+        <div class="color-picker-container">
+          <input
+            type="color"
+            id="color-picker"
+            class="color-picker"
+            value="#000000"
+            title="Text Color"
+          />
+          <button
+            id="color-apply-btn"
+            class="color-apply-btn"
+            title="Apply Color"
+          >
+            <i class="fas fa-palette"></i>
+          </button>
+        </div>
+
+        <button id="orderedlist-btn" title="Ordered List">
+          <i class="fas fa-list-ol"></i> Ordered List
+        </button>
+        <button id="unorderedlist-btn" title="Unordered List">
+          <i class="fas fa-list-ul"></i> Unordered List
+        </button>
+        <button id="image-btn" title="Insert Image">
+          <i class="fas fa-image"></i> Insert Image
+        </button>
+
+        <div style="flex: 1"></div>
+
+        <button id="clear-btn" class="danger" title="Clear Note">
+          <i class="fas fa-trash-alt"></i> Clear
+        </button>
+
+        <select id="save-select" title="Save Options">
+          <option value="">Save As...</option>
+          <option value="txt">Save as TXT</option>
+          <option value="pdf">Save as PDF</option>
+        </select>
+      </div>
+
+      <div class="note-editor" contenteditable="true" id="editor">
+        <p>Start typing your note here...</p>
+      </div>
+    </div>
+
+    <input type="file" id="image-input" class="hidden-input" accept="image/*" />
+    <div id="notification" class="notification"></div>
+
+    <div id="loading-overlay" class="loading-overlay">
+      <div>
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Generating PDF...</div>
+      </div>
+    </div>
+
+    <!-- Include jsPDF and html2canvas libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const editor = document.getElementById("editor");
+        const boldBtn = document.getElementById("bold-btn");
+        const italicBtn = document.getElementById("italic-btn");
+        const underlineBtn = document.getElementById("underline-btn");
+        const headingSelect = document.getElementById("heading-select");
+        const colorPicker = document.getElementById("color-picker");
+        const colorApplyBtn = document.getElementById("color-apply-btn");
+        const orderedListBtn = document.getElementById("orderedlist-btn");
+        const unorderedListBtn = document.getElementById("unorderedlist-btn");
+        const imageBtn = document.getElementById("image-btn");
+        const clearBtn = document.getElementById("clear-btn");
+        const saveSelect = document.getElementById("save-select");
+        const imageInput = document.getElementById("image-input");
+        const notification = document.getElementById("notification");
+        const loadingOverlay = document.getElementById("loading-overlay");
+
+        // Show notification
+        function showNotification(message, type = "info") {
+          notification.textContent = message;
+          notification.className = "notification show";
+          if (type === "success") {
+            notification.classList.add("success");
+          } else if (type === "error") {
+            notification.classList.add("error");
+          }
+          setTimeout(() => {
+            notification.classList.remove("show");
+          }, 3000);
+        }
+
+        // Update button states based on current selection
+        function updateButtonStates() {
+          boldBtn.classList.toggle(
+            "active",
+            document.queryCommandState("bold")
+          );
+          italicBtn.classList.toggle(
+            "active",
+            document.queryCommandState("italic")
+          );
+          underlineBtn.classList.toggle(
+            "active",
+            document.queryCommandState("underline")
+          );
+
+          // Update heading selection based on current element
+          const selection = window.getSelection();
+          if (selection.rangeCount > 0) {
+            const range = selection.getRangeAt(0);
+            const element =
+              range.commonAncestorContainer.nodeType === Node.TEXT_NODE
+                ? range.commonAncestorContainer.parentElement
+                : range.commonAncestorContainer;
+
+            if (element.tagName && /^H[1-6]$/.test(element.tagName)) {
+              headingSelect.value = element.tagName.toLowerCase();
+            } else {
+              headingSelect.value = "";
+            }
+          }
+        }
+
+        // Bold text
+        boldBtn.addEventListener("click", function () {
+          document.execCommand("bold", false, null);
+          editor.focus();
+          updateButtonStates();
+        });
+
+        // Italic text
+        italicBtn.addEventListener("click", function () {
+          document.execCommand("italic", false, null);
+          editor.focus();
+          updateButtonStates();
+        });
+
+        // Underline text
+        underlineBtn.addEventListener("click", function () {
+          document.execCommand("underline", false, null);
+          editor.focus();
+          updateButtonStates();
+        });
+
+        // Apply heading
+        headingSelect.addEventListener("change", function () {
+          const value = this.value;
+          if (value) {
+            document.execCommand("formatBlock", false, value);
+          } else {
+            // Convert to paragraph if no heading selected
+            document.execCommand("formatBlock", false, "p");
+          }
+          editor.focus();
+          updateButtonStates();
+        });
+
+        // Apply text color
+        colorApplyBtn.addEventListener("click", function () {
+          const color = colorPicker.value;
+          document.execCommand("foreColor", false, color);
+          editor.focus();
+          showNotification("Text color applied!", "success");
+        });
+
+        // Ordered list
+        orderedListBtn.addEventListener("click", function () {
+          document.execCommand("insertOrderedList", false, null);
+          editor.focus();
+          updateButtonStates();
+        });
+
+        // Unordered list
+        unorderedListBtn.addEventListener("click", function () {
+          document.execCommand("insertUnorderedList", false, null);
+          editor.focus();
+          updateButtonStates();
+        });
+
+        // Insert image
+        imageBtn.addEventListener("click", function () {
+          imageInput.click();
+        });
+
+        imageInput.addEventListener("change", function (e) {
+          const file = e.target.files[0];
+          if (file && file.type.startsWith("image/")) {
+            const reader = new FileReader();
+            reader.onload = function (event) {
+              const img = `<img src="${event.target.result}" alt="Inserted image">`;
+              document.execCommand("insertHTML", false, img);
+              showNotification("Image inserted successfully!", "success");
+            };
+            reader.readAsDataURL(file);
+          } else {
+            showNotification("Please select a valid image file.", "error");
+          }
+          editor.focus();
+        });
+
+        // Clear note
+        clearBtn.addEventListener("click", function () {
+          if (
+            confirm(
+              "Are you sure you want to clear the note? This action cannot be undone."
+            )
+          ) {
+            // Clear all content
+            editor.innerHTML = "";
+            // Add placeholder text
+            const placeholder = document.createElement("p");
+            placeholder.textContent = "Start typing your note here...";
+            editor.appendChild(placeholder);
+            showNotification("Note cleared!", "success");
+          }
+        });
+
+        // Save note based on selected option
+        saveSelect.addEventListener("change", function () {
+          const saveOption = this.value;
+          if (!saveOption) return;
+
+          if (saveOption === "txt") {
+            saveAsTxt();
+          } else if (saveOption === "pdf") {
+            saveAsPdf();
+          }
+
+          // Reset the select to default option
+          this.value = "";
+        });
+
+        // Save as TXT file
+        function saveAsTxt() {
+          try {
+            // Get the text content (without HTML tags)
+            const textContent = editor.innerText || editor.textContent;
+
+            // Create a Blob with the text content
+            const blob = new Blob([textContent], { type: "text/plain" });
+
+            // Create a download link
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+
+            // Generate filename with current date and time
+            const now = new Date();
+            const dateStr = now.toISOString().slice(0, 19).replace(/:/g, "-");
+            a.download = `note-${dateStr}.txt`;
+
+            // Append to the document, click, and remove
+            document.body.appendChild(a);
+            a.click();
+
+            // Clean up
+            setTimeout(() => {
+              document.body.removeChild(a);
+              URL.revokeObjectURL(url);
+            }, 100);
+
+            showNotification("Note saved as TXT file!", "success");
+          } catch (error) {
+            console.error("Error saving note:", error);
+            showNotification("Failed to save note. Please try again.", "error");
+          }
+        }
+
+        // Save as PDF file
+        function saveAsPdf() {
+          // Show loading overlay
+          loadingOverlay.classList.add("show");
+
+          // Clone the editor to avoid modifying the original
+          const editorClone = editor.cloneNode(true);
+
+          // Remove placeholder text if present
+          if (
+            editorClone.textContent.trim() === "Start typing your note here..."
+          ) {
+            editorClone.innerHTML = "";
+          }
+
+          // Create a temporary container for the clone
+          const tempContainer = document.createElement("div");
+          tempContainer.style.position = "absolute";
+          tempContainer.style.left = "-9999px";
+          tempContainer.style.width = "800px"; // Set a fixed width for consistent PDF layout
+          tempContainer.style.padding = "20px";
+          tempContainer.style.backgroundColor = "white";
+          tempContainer.style.fontFamily =
+            "Segoe UI, Tahoma, Geneva, Verdana, sans-serif";
+          tempContainer.style.fontSize = "16px";
+          tempContainer.style.lineHeight = "1.6";
+          tempContainer.appendChild(editorClone);
+          document.body.appendChild(tempContainer);
+
+          // Use html2canvas to capture the content
+          html2canvas(tempContainer, {
+            scale: 2, // Higher resolution
+            logging: false,
+            useCORS: true,
+          })
+            .then((canvas) => {
+              // Remove the temporary container
+              document.body.removeChild(tempContainer);
+
+              // Calculate PDF dimensions
+              const imgWidth = 210; // A4 width in mm
+              const pageHeight = 295; // A4 height in mm
+              const imgHeight = (canvas.height * imgWidth) / canvas.width;
+              let heightLeft = imgHeight;
+
+              // Create PDF
+              const { jsPDF } = window.jspdf;
+              const pdf = new jsPDF("p", "mm", "a4");
+              let position = 0;
+
+              // Add the first page
+              pdf.addImage(
+                canvas.toDataURL("image/png"),
+                "PNG",
+                0,
+                position,
+                imgWidth,
+                imgHeight
+              );
+              heightLeft -= pageHeight;
+
+              // Add additional pages if needed
+              while (heightLeft >= 0) {
+                position = heightLeft - imgHeight;
+                pdf.addPage();
+                pdf.addImage(
+                  canvas.toDataURL("image/png"),
+                  "PNG",
+                  0,
+                  position,
+                  imgWidth,
+                  imgHeight
+                );
+                heightLeft -= pageHeight;
+              }
+
+              // Generate filename with current date and time
+              const now = new Date();
+              const dateStr = now.toISOString().slice(0, 19).replace(/:/g, "-");
+
+              // Save the PDF
+              pdf.save(`note-${dateStr}.pdf`);
+
+              // Hide loading overlay and show success notification
+              loadingOverlay.classList.remove("show");
+              showNotification("PDF saved successfully!", "success");
+            })
+            .catch((error) => {
+              console.error("Error generating PDF:", error);
+              document.body.removeChild(tempContainer);
+              loadingOverlay.classList.remove("show");
+              showNotification(
+                "Failed to generate PDF. Please try again.",
+                "error"
+              );
+            });
+        }
+
+        // Update button states when selection changes
+        editor.addEventListener("mouseup", updateButtonStates);
+        editor.addEventListener("keyup", updateButtonStates);
+
+        // Clear placeholder text when editor is focused
+        editor.addEventListener("focus", function () {
+          if (
+            editor.innerHTML === "<p>Start typing your note here...</p>" ||
+            editor.textContent === "Start typing your note here..."
+          ) {
+            editor.innerHTML = "";
+          }
+        });
+
+        // Restore placeholder if editor is empty
+        editor.addEventListener("blur", function () {
+          if (
+            editor.innerHTML.trim() === "" ||
+            editor.textContent.trim() === ""
+          ) {
+            editor.innerHTML = "<p>Start typing your note here...</p>";
+          }
+        });
+      });
+    </script>
+  </body>
+</html>
